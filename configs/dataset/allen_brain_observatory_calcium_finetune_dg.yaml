@@ -1,0 +1,14 @@
+# LOCAL experiment config (predictability probe). Not part of upstream POYO-CAP.
+# Finetune/probe dataset for DRIFTING-GRATINGS orientation accuracy (8 classes), the
+# cheap DG metric that is computable from the h5 alone (no allensdk / movie template).
+# Mirrors the pretrain dataset config's DG readout + DG-interval sampling.
+- selection:
+    - dandiset: "allen_brain_observatory_calcium"
+  config:
+    sampling_intervals_modifier: |
+      sampling_intervals = sampling_intervals & data.drifting_gratings
+      sampling_intervals = sampling_intervals.dilate(0.5, max_len=2.0)
+    multitask_readout:
+      - decoder_id: DRIFTING_GRATINGS
+        metrics:
+          - metric: accuracy

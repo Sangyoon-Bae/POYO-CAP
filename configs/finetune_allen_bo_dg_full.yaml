@@ -1,0 +1,50 @@
+# LOCAL experiment config (predictability probe). Not part of upstream POYO-CAP.
+# Frozen-perceiver transfer probe on DRIFTING-GRATINGS orientation accuracy.
+# freeze_perceiver_until_epoch=-1  => model.freeze_middle() and never unfreeze
+#   (POYO "unit-identification": the transferable perceiver stays frozen; only the
+#    new-session unit/session embeddings + readout train). This isolates what the
+#    pretrained representation transfers, with trainable capacity matched across arms.
+defaults:
+  - _self_
+  - model: capoyo1.3M_finetune_movie_dim_1024.yaml
+  - dataset: allen_brain_observatory_calcium_finetune_dg.yaml
+
+train_transforms:
+  - _target_: kirby.transforms.UnitDropout
+    field: "calcium_traces.df_over_f"
+    min_units: 10
+    mode_units: 50
+    max_units: 300
+    tail_right: 100
+    peak: 50
+    M: 50
+
+data_root: /path/to/data/processed  # override on the command line
+seed: 42
+batch_size: 8
+eval_epochs: 1
+steps: 0
+epochs: 5
+base_lr: 1.0e-4                 # full-finetune LR (probe used 1.5625e-5 -- too low, stayed at chance)
+weight_decay: 0.0001
+pct_start: 0.1                  # short warmup so the 5-epoch schedule actually trains
+num_workers: 8
+log_dir: ./logs
+name: dg_full
+precision: 32
+nodes: 1
+gpus: auto
+patch_size: 1
+
+test_ckpt: null
+ckpt_path: null           # override per arm: scratch=null, cre=<pretrain last.ckpt>
+pretrain: false
+continue_learning: false
+small_model: false
+task: drifting_gratings
+sequence_length: 1.9
+
+finetune: true
+freeze_perceiver_until_epoch: 0   # FULL finetune (nothing frozen)
+freeze_encoder: 0
+wandb_project: poyo_cap

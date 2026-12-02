@@ -157,13 +157,18 @@ class Dataset(torch.utils.data.Dataset):
         self._zscore_stats = {}
         if self.zscore_normalize:
             for session_id, data in self._data_objects.items():
-                df_f = data.calcium_traces.df_over_f
-                mean = float(np.mean(df_f))
-                std = float(np.std(df_f))
-                if std == 0:
-                    std = 1.0
-                self._zscore_stats[session_id] = (mean, std)
-                print(f"[z-score] {session_id}: mean={mean:.4f}, std={std:.4f}")
+                # PER-UNIT instance normalization (UCR/PatchTST analog): each neuron is
+                # normalized to its OWN mean/std, washing out per-unit amplitude/SNR (the
+                # marginal) while preserving cross-unit covariance. LOCAL EXPERIMENT edit
+                # (2026-08-11, z-scored-calcium dissociation test; was a global scalar).
+                df_f = np.asarray(data.calcium_traces.df_over_f)          # (T, N)
+                mean = df_f.mean(axis=0)                                  # (N,)
+                std = df_f.std(axis=0)
+                std[std == 0] = 1.0
+                self._zscore_stats[session_id] = (
+                    mean.astype(np.float32), std.astype(np.float32))
+                print(f"[z-score/unit] {session_id}: N={df_f.shape[1]} "
+                      f"mean|mu|={np.abs(mean).mean():.4f} mean_std={std.mean():.4f}")
 
         if self.task == 'movie_decoding_one':
             for sid, dobj in self._data_objects.items():
@@ -230,12 +235,40 @@ class Dataset(torch.utils.data.Dataset):
     # Pretrain uses these four lines; finetune uses the remaining (unpredictable) lines.
     PREDICTABLE_CRE_LINES = ['SST_IRES_CRE', 'VIP_IRES_CRE', 'PVALB_IRES_CRE', 'NTSR1_CRE_GN220']
 
+    # External split override (predictability-project experiment, off by default).
+    # If the env var SPLIT_CSV points to a file with columns
+    #   session_id,pretrain_member,finetune_member
+    # the curriculum membership is read from it instead of the Cre-line rule. This lets the
+    # coupling-vs-Cre comparison reuse the SAME finetune/eval pool while changing only the pretrain
+    # pool, with animal-disjointness enforced when the CSV was built. Unset -> original behavior.
+    _split_override = None
+
+    def _load_split_override(self):
+        import os, csv as _csv
+        path = os.environ.get("SPLIT_CSV")
+        if not path:
+            return None
+        d = {}
+        with open(path) as fh:
+            for r in _csv.DictReader(fh):
+                d[r["session_id"]] = (int(r["pretrain_member"]), int(r["finetune_member"]))
+        return d
+
     def _is_valid_sample(self, cre_line, session_id):
         """Check whether a session should be included based on the CRE-line curriculum.
 
         Pretrain: restricted to predictable (regular-firing) CRE lines.
         Finetune: restricted to unpredictable (stimulus-driven) CRE lines.
         """
+        if Dataset._split_override is None:
+            Dataset._split_override = self._load_split_override() or {}
+        if Dataset._split_override:
+            pm, fm = Dataset._split_override.get(session_id, (0, 0))
+            if self.pretrain and not pm:
+                return False
+            if self.finetune and not fm:
+                return False
+            return True
         # Pretrain on predictable CRE lines only (4 lines: SST, VIP, PVALB, NTSR1).
         if self.pretrain and cre_line not in self.PREDICTABLE_CRE_LINES:
             return False
