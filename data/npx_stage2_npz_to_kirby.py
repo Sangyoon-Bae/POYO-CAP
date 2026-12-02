@@ -4,8 +4,8 @@ Turns Stage-1 .npz files into the exact kirby/CaPOYO on-disk format (calcium_tra
 binned spike counts), so the verified CaPOYO model/config/sbatch stack runs unchanged.
 
 Run with the kirby env:
-  HDF5_USE_FILE_LOCKING=FALSE /storage/bigdata/predictability_env/poyocap310/bin/python \
-    data/npx_stage2_npz_to_kirby.py --limit 1
+  HDF5_USE_FILE_LOCKING=FALSE python data/npx_stage2_npz_to_kirby.py \
+    --npz_dir ./raw/neuropixels_npz --output_dir ./processed/allen_brain_observatory_neuropixels --limit 1
 """
 
 import argparse
@@ -25,10 +25,9 @@ logging.basicConfig(level=logging.INFO)
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--npz_dir", default="/storage/bigdata/predictability_env/neuropixels_npz")
+    ap.add_argument("--npz_dir", default="./raw/neuropixels_npz")
     ap.add_argument("--output_dir",
-                    default="/storage/bigdata/predictability_env/neuropixels_processed/"
-                            "allen_brain_observatory_neuropixels")
+                    default="./processed/allen_brain_observatory_neuropixels")
     ap.add_argument("--limit", type=int, default=0)
     args = ap.parse_args()
 

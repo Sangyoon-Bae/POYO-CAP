@@ -382,13 +382,12 @@ class CustomValidator(Callback):
                     list(metrics.values())
                 ).mean()
         if self.prefix == 'test' and trainer.local_rank == 0:
-            # LOCAL experiment patch (predictability probe): upstream hardcodes the data owner's
-            # scratch dir (/scratch/x3312a02/...) which we cannot write -> the test phase crashed
-            # with PermissionError after emitting val metrics. Redirect to a writable log dir.
-            save_dir = os.environ.get(
-                "PROBE_TEST_SAVE_DIR",
-                "/storage/bigdata/predictability_env/poyocap_logs/test_out",
-            ) + f"/{self.name}"
+            # Test outputs (latents, predictions) go to $PROBE_TEST_SAVE_DIR/<name>,
+            # defaulting to ./logs/test_outputs/<name>.
+            save_dir = os.path.join(
+                os.environ.get("PROBE_TEST_SAVE_DIR", "./logs/test_outputs"),
+                self.name,
+            )
             os.makedirs(save_dir, exist_ok=True)
             
             # save latents (always)
@@ -501,16 +500,16 @@ class CustomValidator(Callback):
         '''
         if self.prefix == 'test':
             output_latents_tensor = torch.cat(output_latents_whole, dim=0)
-            torch.save(output_latents_tensor, f'/scratch/x3312a02/POYO-SSL/examples/capoyo/logs/lightning_logs/{self.name}/output_latents.pt')
+            torch.save(output_latents_tensor, f'{save_dir}/output_latents.pt')
             if self.task in ['movie_decoding_one', 'movie_decoding_three', 'scene_decoding']:
                 output_values_tensor = torch.cat(output_values_whole, dim=0)
-                torch.save(output_values_tensor, f'/scratch/x3312a02/POYO-SSL/examples/capoyo/logs/lightning_logs/{self.name}/output_values.pt')
+                torch.save(output_values_tensor, f'{save_dir}/output_values.pt')
 
             if self.task in ['movie_decoding_one', 'movie_decoding_three', 'scene_decoding']:
                 pred_images_tensor = torch.cat(pred_images_whole, dim=0)
                 gt_images_tensor = torch.cat(gt_images_whole, dim=0) 
-                torch.save(pred_images_tensor, f'/scratch/x3312a02/POYO-SSL/examples/capoyo/logs/lightning_logs/{self.name}/test_pred.pt')
-                torch.save(gt_images_tensor, f'/scratch/x3312a02/POYO-SSL/examples/capoyo/logs/lightning_logs/{self.name}/test_true.pt')
+                torch.save(pred_images_tensor, f'{save_dir}/test_pred.pt')
+                torch.save(gt_images_tensor, f'{save_dir}/test_true.pt')
         '''
 
 

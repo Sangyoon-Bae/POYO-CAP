@@ -5,8 +5,8 @@ over the drifting-gratings span, and dumps a small .npz per session. Stage 2
 (npx_stage2_npz_to_kirby.py, run in the kirby env) turns these into the CaPOYO dataroot.
 
 Run with the pynwb env:
-  HDF5_USE_FILE_LOCKING=FALSE /storage/bigdata/predictability_env/poyocap/bin/python \
-    data/npx_stage1_nwb_to_npz.py --limit 1
+  HDF5_USE_FILE_LOCKING=FALSE python data/npx_stage1_nwb_to_npz.py \
+    --input_dir ./raw/allen_neuropixels --out_dir ./raw/neuropixels_npz --limit 1
 """
 
 import argparse
@@ -39,8 +39,8 @@ def select_units(nwb, n_units):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--input_dir", default="/storage/bigdata/tws_datasets/allen_neuropixels_vcn")
-    ap.add_argument("--out_dir", default="/storage/bigdata/predictability_env/neuropixels_npz")
+    ap.add_argument("--input_dir", default="./raw/allen_neuropixels")
+    ap.add_argument("--out_dir", default="./raw/neuropixels_npz")
     ap.add_argument("--n_units", type=int, default=150)
     ap.add_argument("--limit", type=int, default=0)
     args = ap.parse_args()

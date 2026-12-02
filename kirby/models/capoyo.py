@@ -426,7 +426,7 @@ class CaPOYO(nn.Module):
 
         ###### Save the latents !! ########
         ### just for test phase ###
-        # torch.save(output_latents, '/scratch/x3312a02/POYO-SSL/geometry_analysis/output_latents_pretrain_exc_finetune_inh.pt')
+        # torch.save(output_latents, 'output_latents.pt')
         ###################################
         if self.no_decoding:
             if self.use_random_masking_loss: # only this case (12th MAR 2025)
