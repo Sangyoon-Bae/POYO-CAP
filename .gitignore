@@ -45,3 +45,6 @@ docs/_ICLR_2026__POYO_CAP__camera_ready_.pdf
 *.swo
 .env
 wandb/
+
+# Hydra run outputs
+outputs/
