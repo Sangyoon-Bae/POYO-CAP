@@ -2880,6 +2880,12 @@ class Data(object):
         data = {}
         for key, value in file.items():
             if isinstance(value, h5py.Group):
+                # LOCAL experiment patch (predictability probe): some Allen BO sessions carry a
+                # `running_speed` group written without the POYO `object` attribute, which would
+                # raise KeyError here. That field is unused by our tasks (DG orientation / masked
+                # calcium recon), so skip any group lacking the attribute instead of crashing.
+                if "object" not in value.attrs:
+                    continue
                 class_name = value.attrs["object"]
                 if lazy and class_name != "Data":
                     group_cls = globals()[f"Lazy{class_name}"]

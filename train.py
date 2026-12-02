@@ -333,18 +333,25 @@ def run_training(cfg: DictConfig):
             model.freeze_encoder()
             log.info(f"Froze Whole Encoder")
 
-        # Register new units and sessions, and delete old ones
-        try:
-            model.unit_emb.extend_vocab(train_dataset.unit_ids, exist_ok=False)
-        except ValueError as err:
-            print(err)
-        model.unit_emb.subset_vocab(train_dataset.unit_ids)
+        # Register new units and sessions, and delete old ones.
+        # LOCAL experiment patch (predictability probe): the scratch arm has ckpt_path=None,
+        # so there is no pretrained vocabulary to extend -> initialize a fresh vocab instead
+        # (matches the eval-only and pretrain branches). Pretrained arms are unaffected.
+        if cfg.ckpt_path is not None:
+            try:
+                model.unit_emb.extend_vocab(train_dataset.unit_ids, exist_ok=False)
+            except ValueError as err:
+                print(err)
+            model.unit_emb.subset_vocab(train_dataset.unit_ids)
 
-        try:
-            model.session_emb.extend_vocab(train_dataset.session_ids, exist_ok=False)
-        except ValueError as err:
-            print(err)
-        model.session_emb.subset_vocab(train_dataset.session_ids)
+            try:
+                model.session_emb.extend_vocab(train_dataset.session_ids, exist_ok=False)
+            except ValueError as err:
+                print(err)
+            model.session_emb.subset_vocab(train_dataset.session_ids)
+        else:
+            model.unit_emb.initialize_vocab(train_dataset.unit_ids)
+            model.session_emb.initialize_vocab(train_dataset.session_ids)
         log.info(f'Registered new units and sessions, and delete old ones')
     else:
         # pretrain: register units and sessions

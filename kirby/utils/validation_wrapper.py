@@ -382,7 +382,13 @@ class CustomValidator(Callback):
                     list(metrics.values())
                 ).mean()
         if self.prefix == 'test' and trainer.local_rank == 0:
-            save_dir = f'/scratch/x3312a02/POYO-SSL/examples/capoyo/logs/lightning_logs/{self.name}'
+            # LOCAL experiment patch (predictability probe): upstream hardcodes the data owner's
+            # scratch dir (/scratch/x3312a02/...) which we cannot write -> the test phase crashed
+            # with PermissionError after emitting val metrics. Redirect to a writable log dir.
+            save_dir = os.environ.get(
+                "PROBE_TEST_SAVE_DIR",
+                "/storage/bigdata/predictability_env/poyocap_logs/test_out",
+            ) + f"/{self.name}"
             os.makedirs(save_dir, exist_ok=True)
             
             # save latents (always)

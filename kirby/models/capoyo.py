@@ -244,13 +244,16 @@ class CaPOYO(nn.Module):
     def freeze_middle(self) -> List[nn.Module]:
         # Freeze everything except the readout, unit embedding, and session embedding
         # layers.
+        # LOCAL experiment patch (predictability probe): upstream listed self.enc_atn /
+        # self.enc_ffn, which do not exist on CaPOYO (they live under self.perceiver_io),
+        # so this method raised AttributeError. Keep only the new-session unit/session
+        # embeddings and the task readout trainable; freeze the whole transferable
+        # perceiver -> frozen-perceiver "unit-identification" transfer probe.
         middle_modules = []
         banned_modules = [
             self.readout,
             self.unit_emb,
             self.session_emb,
-            self.enc_atn,
-            self.enc_ffn,
         ]
         for module in self.children():
             if module in banned_modules:
@@ -260,6 +263,12 @@ class CaPOYO(nn.Module):
             middle_modules.append(module)
 
         return middle_modules
+
+    def freeze_perceiver(self) -> List[nn.Module]:
+        # LOCAL experiment patch (predictability probe): train.py calls model.freeze_perceiver()
+        # (a second, redundant freeze during optimizer setup) but CaPOYO only defines
+        # freeze_middle(). Alias them; re-freezing is idempotent.
+        return self.freeze_middle()
 
     def unfreeze_middle(self) -> None:
         for module in self.children():
